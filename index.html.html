@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditor SPED Fiscal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface2: #f1f5f9;
+  --border: #e2e8f0;
+  --border2: #cbd5e1;
+  --text: #0f172a;
+  --text2: #475569;
+  --text3: #94a3b8;
+  --green: #16a34a;
+  --green-bg: #f0fdf4;
+  --green-border: #bbf7d0;
+  --blue: #1d4ed8;
+  --blue-bg: #eff6ff;
+  --blue-border: #bfdbfe;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --amber-border: #fde68a;
+  --red: #dc2626;
+  --red-bg: #fef2f2;
+  --red-border: #fecaca;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+
+/* LAYOUT */
+.topnav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; gap: 1rem; height: 56px; position: sticky; top: 0; z-index: 100; }
+.nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; color: var(--text); text-decoration: none; }
+.nav-logo-icon { width: 32px; height: 32px; background: var(--green-bg); border: 1px solid var(--green-border); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.nav-spacer { flex: 1; }
+.nav-version { font-size: 11px; color: var(--text3); font-family: monospace; }
+
+.container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+/* SECTIONS */
+.section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow); }
+.section-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+.section-title::before { content: ''; width: 3px; height: 14px; background: var(--green); border-radius: 2px; display: block; }
+
+/* API KEY */
+.apikey-row { display: flex; gap: 8px; align-items: center; }
+.apikey-input { flex: 1; padding: 8px 12px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: monospace; background: var(--surface2); color: var(--text); outline: none; transition: border-color .15s; }
+.apikey-input:focus { border-color: var(--green); background: #fff; }
+.btn-sm { padding: 7px 14px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border2); background: var(--surface2); color: var(--text2); transition: all .15s; white-space: nowrap; }
+.btn-sm:hover { background: var(--border); color: var(--text); }
+.btn-sm.active { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+.apikey-status { font-size: 11px; margin-top: 6px; }
+.apikey-status.ok { color: var(--green); }
+.apikey-status.warn { color: var(--amber); }
+
+/* UPLOAD */
+.upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dropzone { border: 2px dashed var(--border2); border-radius: var(--radius); padding: 1.5rem; text-align: center; cursor: pointer; transition: all .2s; position: relative; background: var(--surface2); }
+.dropzone:hover, .dropzone.dragover { border-color: var(--green); background: var(--green-bg); }
+.dropzone.loaded { border-style: solid; border-color: var(--green); background: var(--green-bg); }
+.dropzone.parsing { border-color: var(--amber); background: var(--amber-bg); animation: pulse 1.5s infinite; }
+.dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.dz-icon { width: 36px; height: 36px; margin: 0 auto 10px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.dz-label { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.dz-sub { font-size: 11px; color: var(--text3); font-family: monospace; }
+.dz-status { margin-top: 8px; font-size: 11px; font-weight: 500; }
+.dz-status.ok { color: var(--green); }
+.dz-status.parsing { color: var(--amber); }
+.dz-status.err { color: var(--red); }
+.dz-status.idle { color: var(--text3); }
+
+/* PROGRESS */
+.progress-wrap { display: none; margin: 4px 0 0; }
+.progress-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; width: 0; transition: width .3s; background: var(--amber); }
+.progress-fill.done { background: var(--green); }
+.progress-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+
+/* CONFIG */
+.config-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.cfg-field label { font-size: 11px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 5px; }
+.cfg-field select, .cfg-field input { width: 100%; padding: 7px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; color: var(--text); background: var(--surface); outline: none; transition: border-color .15s; font-family: inherit; }
+.cfg-field select:focus, .cfg-field input:focus { border-color: var(--green); }
+
+/* DIGEST */
+.digest-panel { display: none; background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; margin-top: .75rem; }
+.digest-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; font-size: 11px; color: var(--text2); }
+.chip strong { color: var(--green); }
+
+/* MAIN BUTTON */
+.btn-main { width: 100%; padding: 13px; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; border: none; background: var(--green); color: #fff; transition: all .2s; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: var(--shadow-md); letter-spacing: -.01em; }
+.btn-main:hover:not(:disabled) { background: #15803d; transform: translateY(-1px); box-shadow: 0 6px 12px rgba(22,163,74,.25); }
+.btn-main:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-main.loading { background: #15803d; }
+
+/* STEPS INDICATOR */
+.steps-bar { display: flex; align-items: center; gap: 0; margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1.25rem; box-shadow: var(--shadow); }
+.step-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text3); flex: 1; }
+.step-item.done { color: var(--green); }
+.step-item.active { color: var(--blue); font-weight: 500; }
+.step-dot { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; background: var(--border); color: var(--text3); }
+.step-item.done .step-dot { background: var(--green); color: #fff; }
+.step-item.active .step-dot { background: var(--blue); color: #fff; }
+.step-sep { width: 24px; height: 1px; background: var(--border); flex-shrink: 0; }
+
+/* RESULTS */
+.results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: gap; gap: 8px; }
+.results-title { font-size: 16px; font-weight: 600; }
+.btn-pdf { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: var(--blue); color: #fff; transition: all .15s; box-shadow: var(--shadow); }
+.btn-pdf:hover { background: #1e40af; }
+.btn-pdf:disabled { opacity: .5; cursor: not-allowed; }
+
+.summary-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); text-align: center; }
+.card-num { font-size: 26px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.card-label { font-size: 11px; color: var(--text3); font-weight: 500; }
+.card.alto .card-num { color: var(--red); }
+.card.medio .card-num { color: var(--amber); }
+.card.baixo .card-num { color: var(--green); }
+.card.oport .card-num { color: var(--blue); }
+
+.filter-bar { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.filter-btn { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); cursor: pointer; transition: all .15s; }
+.filter-btn:hover { background: var(--surface2); }
+.filter-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+.filter-btn.alto { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+.filter-btn.medio { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+.filter-btn.baixo { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+.filter-btn.oport { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue); }
+
+.achado-list { display: flex; flex-direction: column; gap: 8px; }
+.achado { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.achado.alto { border-left: 3px solid var(--red); }
+.achado.medio { border-left: 3px solid var(--amber); }
+.achado.baixo { border-left: 3px solid var(--green); }
+.achado.oportunidade { border-left: 3px solid var(--blue); }
+.achado-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; user-select: none; }
+.achado-head:hover { background: var(--surface2); }
+.achado-id { font-size: 11px; color: var(--text3); font-family: monospace; white-space: nowrap; }
+.risco-pill { padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.risco-pill.Alto { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+.risco-pill.Médio { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+.risco-pill.Baixo { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+.risco-pill.Oportunidade { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+.tipo-pill { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; background: var(--surface2); color: var(--text3); border: 1px solid var(--border); white-space: nowrap; }
+.achado-titulo { font-size: 13px; font-weight: 500; flex: 1; min-width: 0; }
+.chevron { color: var(--text3); transition: transform .2s; flex-shrink: 0; }
+.achado-body { display: none; padding: 0 16px 14px; border-top: 1px solid var(--border); }
+.achado-body.open { display: block; }
+.achado-dl { display: grid; grid-template-columns: 160px 1fr; gap: 6px 12px; margin-top: 12px; font-size: 13px; }
+.achado-dl dt { color: var(--text3); font-weight: 500; padding-top: 1px; }
+.achado-dl dd { color: var(--text); line-height: 1.55; }
+.automacao-box { margin-top: 10px; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 12px; color: var(--text2); line-height: 1.6; }
+.automacao-box strong { color: var(--text); }
+
+/* EMPTY/ERROR */
+.empty-state { text-align: center; padding: 3rem; color: var(--text3); font-size: 14px; }
+.error-box { background: var(--red-bg); border: 1px solid var(--red-border); border-radius: var(--radius-sm); padding: 10px 14px; color: var(--red); font-size: 13px; margin-bottom: 1rem; display: none; }
+
+/* SPINNER */
+@keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.65} }
+.spin { animation: spin 1s linear infinite; display: inline-block; }
+
+/* RESPONSIVE */
+@media(max-width:600px) {
+  .upload-grid, .config-grid, .summary-cards { grid-template-columns: 1fr 1fr; }
+  .container { padding: 1rem; }
+  .topnav { padding: 0 1rem; }
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="nav-logo" href="#">
+    <div class="nav-logo-icon">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2">
+        <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
+      </svg>
+    </div>
+    Auditor SPED Fiscal
+  </a>
+  <div class="nav-spacer"></div>
+  <span class="nav-version">v2.0 · EFD ICMS/IPI + Contribuições</span>
+</nav>
+
+<div class="container">
+
+  <!-- STEPS -->
+  <div class="steps-bar" id="steps-bar">
+    <div class="step-item active" id="step-1">
+      <div class="step-dot">1</div><span>Configurar</span>
+    </div>
+    <div class="step-sep"></div>
+    <div class="step-item" id="step-2">
+      <div class="step-dot">2</div><span>Carregar arquivos</span>
+    </div>
+    <div class="step-sep"></div>
+    <div class="step-item" id="step-3">
+      <div class="step-dot">3</div><span>Analisar</span>
+    </div>
+    <div class="step-sep"></div>
+    <div class="step-item" id="step-4">
+      <div class="step-dot">4</div><span>Exportar PDF</span>
+    </div>
+  </div>
+
+  <!-- API KEY -->
+  <div class="section">
+    <div class="section-title">Configuração da API</div>
+    <div class="apikey-row">
+      <input type="password" class="apikey-input" id="apikey-input" placeholder="sk-ant-api03-..." autocomplete="off" oninput="onApiKeyChange()">
+      <button class="btn-sm" id="btn-save-key" onclick="saveKey()">Salvar no browser</button>
+      <button class="btn-sm" id="btn-clear-key" onclick="clearKey()">Limpar</button>
+    </div>
+    <div class="apikey-status" id="apikey-status"></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px;">A API key é salva apenas no <strong>localStorage</strong> do seu navegador e nunca é enviada a terceiros. Obtenha em <a href="https://console.anthropic.com" target="_blank" style="color:var(--green)">console.anthropic.com</a>.</div>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="section">
+    <div class="section-title">Arquivos SPED</div>
+    <div class="upload-grid">
+      <!-- FISCAL -->
+      <div>
+        <div class="dropzone" id="dz-f" ondragover="dzDrag(event,'f',true)" ondragleave="dzDrag(event,'f',false)" ondrop="dzDrop(event,'f')">
+          <input type="file" accept=".txt" id="inp-f" onclick="event.stopPropagation()" onchange="loadFile('f',this)">
+          <div class="dz-icon" style="background:var(--green-bg)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9,14 12,11 15,14"/></svg>
+          </div>
+          <div class="dz-label">SPED Fiscal</div>
+          <div class="dz-sub">EFD ICMS/IPI · .txt</div>
+          <div class="dz-status idle" id="st-f">Clique ou arraste o arquivo</div>
+        </div>
+        <div class="progress-wrap" id="pw-f">
+          <div class="progress-label" id="pl-f">Processando...</div>
+          <div class="progress-track"><div class="progress-fill" id="pf-f"></div></div>
+        </div>
+      </div>
+      <!-- CONTRIB -->
+      <div>
+        <div class="dropzone" id="dz-c" ondragover="dzDrag(event,'c',true)" ondragleave="dzDrag(event,'c',false)" ondrop="dzDrop(event,'c')">
+          <input type="file" accept=".txt" id="inp-c" onclick="event.stopPropagation()" onchange="loadFile('c',this)">
+          <div class="dz-icon" style="background:var(--blue-bg)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9,14 12,11 15,14"/></svg>
+          </div>
+          <div class="dz-label">SPED Contribuições</div>
+          <div class="dz-sub">EFD PIS/COFINS · .txt</div>
+          <div class="dz-status idle" id="st-c">Clique ou arraste o arquivo</div>
+        </div>
+        <div class="progress-wrap" id="pw-c">
+          <div class="progress-label" id="pl-c">Processando...</div>
+          <div class="progress-track"><div class="progress-fill" id="pf-c"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="digest-panel" id="digest-panel">
+      <div class="digest-title">Resumo extraído — apenas estes dados são enviados à IA</div>
+      <div class="chips" id="digest-chips"></div>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="section">
+    <div class="section-title">Contexto da Empresa</div>
+    <div class="config-grid">
+      <div class="cfg-field">
+        <label>Regime tributário</label>
+        <select id="cfg-regime">
+          <option>Lucro Real</option>
+          <option>Lucro Presumido</option>
+          <option>Simples Nacional</option>
+        </select>
+      </div>
+      <div class="cfg-field">
+        <label>Setor / Atividade</label>
+        <input type="text" id="cfg-setor" placeholder="Ex: Indústria de Alimentos">
+      </div>
+      <div class="cfg-field">
+        <label>UF do estabelecimento</label>
+        <select id="cfg-uf">
+          <option>MG</option><option>SP</option><option>RJ</option><option>RS</option>
+          <option>PR</option><option>SC</option><option>BA</option><option>GO</option>
+          <option>ES</option><option>MT</option><option>MS</option><option>PA</option>
+          <option>CE</option><option>PE</option><option>MA</option><option>AM</option>
+          <option>DF</option><option>RO</option><option>PI</option><option>AL</option>
+          <option>PB</option><option>RN</option><option>SE</option><option>TO</option>
+          <option>AC</option><option>AP</option><option>RR</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="error-box"></div>
+
+  <!-- BUTTON -->
+  <button class="btn-main" id="btn-run" disabled onclick="runAudit()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Executar auditoria
+  </button>
+
+  <!-- RESULTS -->
+  <div id="results-section" style="display:none; margin-top:1.5rem;">
+    <div class="results-header">
+      <div class="results-title">Achados da Auditoria</div>
+      <button class="btn-pdf" id="btn-pdf" onclick="gerarPDF()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        Exportar PDF
+      </button>
+    </div>
+    <div class="summary-cards" id="summary-cards"></div>
+    <div class="filter-bar" id="filter-bar"></div>
+    <div class="achado-list" id="achado-list"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const P = { f: null, c: null };
+let allAchados = [];
+let busy = false;
+let nomeEmpresa = '', cnpjEmpresa = '', periodoStr = '';
+
+// ═══════════════════════════════════════════════════════
+// API KEY
+// ═══════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('sped_apikey');
+  if (saved) {
+    document.getElementById('apikey-input').value = saved;
+    setKeyStatus('ok', '✓ API key carregada do navegador');
+  } else {
+    setKeyStatus('warn', 'Insira sua API key da Anthropic para continuar');
+  }
+  checkRunnable();
+});
+
+function onApiKeyChange() {
+  const v = document.getElementById('apikey-input').value.trim();
+  if (v.startsWith('sk-ant-') && v.length > 20) setKeyStatus('ok', '✓ Formato válido — clique em Salvar para persistir');
+  else if (v.length > 0) setKeyStatus('warn', 'Formato esperado: sk-ant-...');
+  else setKeyStatus('warn', 'Insira sua API key para continuar');
+  checkRunnable();
+}
+function setKeyStatus(cls, msg) {
+  const el = document.getElementById('apikey-status');
+  el.className = 'apikey-status ' + cls;
+  el.textContent = msg;
+}
+function saveKey() {
+  const v = document.getElementById('apikey-input').value.trim();
+  if (!v) return;
+  localStorage.setItem('sped_apikey', v);
+  setKeyStatus('ok', '✓ API key salva no navegador (localStorage)');
+  document.getElementById('btn-save-key').classList.add('active');
+  setTimeout(() => document.getElementById('btn-save-key').classList.remove('active'), 2000);
+}
+function clearKey() {
+  localStorage.removeItem('sped_apikey');
+  document.getElementById('apikey-input').value = '';
+  setKeyStatus('warn', 'API key removida');
+  checkRunnable();
+}
+function getKey() { return document.getElementById('apikey-input').value.trim(); }
+
+// ═══════════════════════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════════════════════
+function dzDrag(e, t, over) {
+  e.preventDefault();
+  document.getElementById('dz-' + t).classList.toggle('dragover', over);
+}
+function dzDrop(e, t) {
+  e.preventDefault();
+  document.getElementById('dz-' + t).classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.txt')) processFile(t, file);
+  else showError('Apenas arquivos .txt são aceitos');
+}
+
+// ═══════════════════════════════════════════════════════
+// FILE LOADING
+// ═══════════════════════════════════════════════════════
+function loadFile(t, inp) {
+  const file = inp.files[0];
+  if (!file || busy) return;
+  processFile(t, file);
+}
+
+function processFile(t, file) {
+  if (busy) return;
+  busy = true;
+  const mb = (file.size / 1048576).toFixed(1);
+  setDZ(t, 'parsing');
+  setSt(t, 'parsing', `Lendo ${mb} MB...`);
+  showPW(t, true, `Lendo ${mb} MB...`, 0);
+  document.getElementById('btn-run').disabled = true;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    showPW(t, true, 'Parseando registros...', 15);
+    const txt = e.target.result;
+    setTimeout(() => {
+      try {
+        const d = t === 'f' ? parseFiscal(txt, t) : parseContrib(txt, t);
+        P[t] = d;
+        setSt(t, 'ok', `${file.name} · ${mb} MB · ${d.tL.toLocaleString('pt-BR')} linhas`);
+        setDZ(t, 'loaded');
+        showPW(t, true, 'Concluído ✓', 100, true);
+        setTimeout(() => { showPW(t, false); busy = false; refreshDigest(); checkRunnable(); setStep(2); }, 600);
+      } catch (ex) {
+        setSt(t, 'err', 'Erro: ' + ex.message.slice(0, 60));
+        setDZ(t, '');
+        showPW(t, false);
+        busy = false;
+        showError('Erro ao processar arquivo: ' + ex.message);
+        checkRunnable();
+      }
+    }, 40);
+  };
+  reader.onerror = () => { setSt(t, 'err', 'Falha na leitura'); showPW(t, false); busy = false; };
+  reader.readAsText(file, 'latin1');
+}
+
+function setDZ(t, cls) { document.getElementById('dz-' + t).className = 'dropzone' + (cls ? ' ' + cls : ''); }
+function setSt(t, cls, txt) { const e = document.getElementById('st-' + t); e.className = 'dz-status ' + cls; e.textContent = txt; }
+function showPW(t, show, lbl, pct, done) {
+  const w = document.getElementById('pw-' + t);
+  w.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  if (lbl) document.getElementById('pl-' + t).textContent = lbl;
+  const f = document.getElementById('pf-' + t);
+  if (pct !== undefined) f.style.width = pct + '%';
+  done ? f.classList.add('done') : f.classList.remove('done');
+}
+function updProg(t, pct) { document.getElementById('pf-' + t).style.width = Math.min(90, pct) + '%'; }
+
+// ═══════════════════════════════════════════════════════
+// PARSERS
+// ═══════════════════════════════════════════════════════
+function pn(v) { return parseFloat((v || '0').replace(',', '.').replace(/[^\d.\-]/g, '')) || 0; }
+
+function parseFiscal(txt, t) {
+  const ls = txt.split(/\r?\n/);
+  const d = {
+    tL: ls.length, tipo: 'fiscal', ab: {}, bl: {},
+    nf: 0, ct: 0, h0: 0, nfSC: 0, al: [],
+    c9T: {}, d9T: {}, e110: {}, e210: {}, e310: {}, e111: [], e116: [],
+    h0P: [], k2P: [], cZ: [], bZ: [],
+    f556: [], f551: [], f5405: [], f1403: [], f7: [], fob: 0, ncms: {}
+  };
+  const chavs = new Set(); let co = false, tc = false;
+  for (let i = 0; i < ls.length; i++) {
+    const l = ls[i].trim();
+    if (!l || l === '||') continue;
+    const p = l.split('|'); const rg = p[1]; if (!rg) continue;
+    d.bl[rg[0]] = (d.bl[rg[0]] || 0) + 1;
+    if (rg === '0000') { d.ab = { i: p[4]||'', f: p[5]||'', n: p[6]||'', c: p[7]||'', u: p[9]||'', r: p[17]||'' }; nomeEmpresa = p[6]||''; cnpjEmpresa = p[7]||''; periodoStr = (p[4]||'') + ' a ' + (p[5]||''); }
+    if (rg === '0200') { const ncm = (p[4]||'').trim(); if (ncm) d.ncms[ncm] = (d.ncms[ncm]||0)+1; }
+    if (rg === 'C100') {
+      if (co && !tc) d.nfSC++;
+      co = true; tc = false; d.nf++;
+      const cv = (p[9]||'').trim();
+      if (cv.length >= 44) { if (chavs.has(cv)) d.al.push({ t: 'C100 duplicado', r: cv.slice(-12) }); else chavs.add(cv); }
+    }
+    if (rg === 'C170' && !co) d.al.push({ t: 'C170 sem C100', l: i });
+    if (rg === 'C190') {
+      tc = true;
+      const cf = (p[2]||'').replace('.',''), cs = p[3]||'';
+      const vB = pn(p[5]), vI = pn(p[6]), vBI = pn(p[10]), vIp = pn(p[11]);
+      const k = cf + '|' + cs;
+      if (!d.c9T[k]) d.c9T[k] = { cf, cs, vB:0, vI:0, vBI:0, vIp:0, n:0 };
+      const r = d.c9T[k]; r.vB+=vB; r.vI+=vI; r.vBI+=vBI; r.vIp+=vIp; r.n++;
+      const cN = parseInt(cs)||0;
+      if ((cs==='00'||cs==='000') && vI===0 && vB>0 && d.cZ.length<8) d.cZ.push({ cf, cs, vB: vB.toFixed(2) });
+      if (vB>0 && vI===0 && ![40,41,50,60,70,300,400,500,600,700].includes(cN) && d.bZ.length<8) d.bZ.push({ cf, cs, vB: vB.toFixed(2) });
+      if (['1556','2556'].includes(cf) && d.f556.length<10) d.f556.push({ cf, cs, vB: vB.toFixed(2) });
+      if (['1551','2551'].includes(cf) && d.f551.length<10) d.f551.push({ cf, cs, vB: vB.toFixed(2) });
+      if (cf === '5405') d.f5405.push({ cf, cs });
+      if (['1403','2403'].includes(cf) && d.f1403.length<10) d.f1403.push({ cf, cs, vB: vB.toFixed(2) });
+      if (cf.startsWith('7')) d.f7.push({ cf, cs });
+      if (i % 70000 === 0) updProg(t, 12 + (i / ls.length) * 76);
+    }
+    if (rg === 'D100') { d.ct++; if ((p[21]||'').toUpperCase().includes('FOB')) d.fob++; }
+    if (rg === 'D190') {
+      const cf = (p[2]||'').replace('.',''), cs = p[3]||'';
+      const vB = pn(p[5]), vI = pn(p[6]);
+      const k = cf + '|' + cs;
+      if (!d.d9T[k]) d.d9T[k] = { cf, cs, vB:0, vI:0, n:0 };
+      d.d9T[k].vB += vB; d.d9T[k].vI += vI; d.d9T[k].n++;
+    }
+    if (rg === 'E110') d.e110 = { d:p[2]||'', ad:p[3]||'', cr:p[6]||'', ac:p[7]||'', sl:p[12]||'', ob:p[13]||'' };
+    if (rg === 'E210') d.e210 = { ind:p[2]||'', bc:p[3]||'', ic:p[4]||'', bst:p[5]||'', ist:p[6]||'' };
+    if (rg === 'E310') d.e310 = { sl:p[2]||'', ob:p[3]||'' };
+    if (rg === 'E111' && d.e111.length<20) d.e111.push({ cd:p[2]||'', ds:(p[3]||'').slice(0,60), vl:p[4]||'' });
+    if (rg === 'E116' && d.e116.length<10) d.e116.push({ cd:p[2]||'', vl:p[3]||'', dt:p[4]||'' });
+    if (rg === 'H010') {
+      d.h0++;
+      const q = pn(p[4]), v = pn(p[6]);
+      if (q < 0 && d.h0P.length < 15) d.h0P.push({ c:p[2]||'', q, t:'Qtd negativa' });
+      if (v === 0 && q > 0 && d.h0P.length < 15) d.h0P.push({ c:p[2]||'', q, t:'Custo zero' });
+    }
+    if (rg === 'K200') { const q = pn(p[4]); if (q < 0 && d.k2P.length < 10) d.k2P.push({ c:p[3]||'', q }); }
+  }
+  if (co && !tc) d.nfSC++;
+  d.c9A = Object.values(d.c9T).sort((a,b) => b.vB - a.vB).slice(0, 50);
+  d.d9A = Object.values(d.d9T).sort((a,b) => b.vB - a.vB).slice(0, 20);
+  d.ncmsTop = Object.entries(d.ncms).sort((a,b) => b[1]-a[1]).slice(0,15).map(([n,c]) => n+'('+c+')').join(', ');
+  return d;
+}
+
+function parseContrib(txt, t) {
+  const ls = txt.split(/\r?\n/);
+  const d = { tL: ls.length, tipo: 'contrib', ab: {}, bl: {}, cs: {}, m2: {}, m6: {}, m21: {}, m61: {}, c49: [] };
+  for (let i = 0; i < ls.length; i++) {
+    const l = ls[i].trim(); if (!l) continue;
+    const p = l.split('|'); const rg = p[1]; if (!rg) continue;
+    d.bl[rg[0]] = (d.bl[rg[0]]||0)+1;
+    if (rg === '0000') { d.ab = { i:p[4]||'', f:p[5]||'', n:p[6]||'', c:p[7]||'', r:p[20]||'' }; if (!nomeEmpresa) { nomeEmpresa = p[6]||''; cnpjEmpresa = p[7]||''; } }
+    if (rg === 'C100') {
+      const cs = p[12]||'';
+      const bP = pn(p[23]), vP = pn(p[25]), bC = pn(p[26]), vC = pn(p[28]);
+      if (!d.cs[cs]) d.cs[cs] = { cs, bP:0, vP:0, bC:0, vC:0, n:0 };
+      const r = d.cs[cs]; r.bP+=bP; r.vP+=vP; r.bC+=bC; r.vC+=vC; r.n++;
+      if ((cs==='49'||cs==='99') && (vP>0||vC>0) && d.c49.length<5) d.c49.push({ cs, vP:vP.toFixed(2), vC:vC.toFixed(2) });
+      if (i % 70000 === 0) updProg(t, 12+(i/ls.length)*76);
+    }
+    if (rg === 'M200') d.m2 = { vC:p[6]||'', vCr:p[3]||'', vR:p[4]||'', vD:p[9]||'' };
+    if (rg === 'M600') d.m6 = { vC:p[6]||'', vCr:p[3]||'', vR:p[4]||'', vD:p[9]||'' };
+    if (rg === 'M210') d.m21 = { a:p[3]||'', b:p[4]||'', v:p[5]||'' };
+    if (rg === 'M610') d.m61 = { a:p[3]||'', b:p[4]||'', v:p[5]||'' };
+  }
+  d.csA = Object.values(d.cs).sort((a,b) => b.bP-a.bP).slice(0, 25);
+  return d;
+}
+
+// ═══════════════════════════════════════════════════════
+// DIGEST
+// ═══════════════════════════════════════════════════════
+function refreshDigest() {
+  const cx = [];
+  if (P.f) {
+    cx.push(['Linhas Fiscal', P.f.tL.toLocaleString('pt-BR')]);
+    cx.push(['NFs (C100)', P.f.nf.toLocaleString('pt-BR')]);
+    cx.push(['CT-es (D100)', P.f.ct.toLocaleString('pt-BR')]);
+    cx.push(['Estoque (H010)', P.f.h0.toLocaleString('pt-BR')]);
+    cx.push(['CFOP/CST únicos', Object.keys(P.f.c9T).length]);
+    if (P.f.al.length) cx.push(['Alertas estrut.', P.f.al.length]);
+  }
+  if (P.c) {
+    cx.push(['Linhas Contrib.', P.c.tL.toLocaleString('pt-BR')]);
+    cx.push(['CSTs PIS/COFINS', Object.keys(P.c.cs).length]);
+  }
+  const kb = Math.round(JSON.stringify(P).length / 1024);
+  cx.push(['Dossiê p/ IA', '~' + kb + ' KB']);
+  document.getElementById('digest-chips').innerHTML = cx.map(([k,v]) =>
+    `<div class="chip">${k}: <strong>${v}</strong></div>`).join('');
+  document.getElementById('digest-panel').style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════════════
+// DOSSIE BUILDER
+// ═══════════════════════════════════════════════════════
+function montarDossie() {
+  const rg = document.getElementById('cfg-regime').value;
+  const se = document.getElementById('cfg-setor').value || 'Não informado';
+  const uf = document.getElementById('cfg-uf').value;
+  let t = `DOSSIÊ FISCAL SPED — AUDITORIA COMPLETA\nRegime: ${rg} | Setor: ${se} | UF: ${uf}\nArquivos: ${[P.f?'SPED Fiscal':'',P.c?'SPED Contribuições':''].filter(Boolean).join(' + ')}\n\n`;
+
+  if (P.f) {
+    const f = P.f;
+    t += `━━━ SPED FISCAL (EFD ICMS/IPI) ━━━\n`;
+    t += `Empresa: ${f.ab.n} | CNPJ: ${f.ab.c} | UF: ${f.ab.u}\nPeríodo: ${f.ab.i} a ${f.ab.f} | Regime PVA: ${f.ab.r}\n`;
+    t += `NFs (C100): ${f.nf} | CT-es (D100): ${f.ct} | Estoque H010: ${f.h0} itens\nBlocos: ${JSON.stringify(f.bl)}\n`;
+    if (f.nfSC > 0) t += `⚠ C100 sem C190: ${f.nfSC}\n`;
+    if (f.al.length) { t += `⚠ Alertas estruturais (${f.al.length}):\n`; f.al.slice(0,10).forEach(a => t += `  - ${a.t}${a.r?' ['+a.r+']':''}\n`); }
+    t += `\nC190 TOTAIS (${f.c9A.length} CFOP/CST):\nCFOP|CST|vBC_ICMS|vICMS|vBC_IPI|vIPI|docs\n`;
+    f.c9A.forEach(r => t += `${r.cf}|${r.cs}|${r.vB.toFixed(2)}|${r.vI.toFixed(2)}|${r.vBI.toFixed(2)}|${r.vIp.toFixed(2)}|${r.n}\n`);
+    if (f.d9A.length) { t += `\nD190 CT-es:\nCFOP|CST|vBC|vICMS|docs\n`; f.d9A.forEach(r => t += `${r.cf}|${r.cs}|${r.vB.toFixed(2)}|${r.vI.toFixed(2)}|${r.n}\n`); }
+    t += `\nE110: ${JSON.stringify(f.e110)}\n`;
+    if (Object.keys(f.e210).length) t += `E210(ST): ${JSON.stringify(f.e210)}\n`;
+    if (Object.keys(f.e310).length) t += `E310(DIFAL): ${JSON.stringify(f.e310)}\n`;
+    if (f.e111.length) { t += `E111:\n`; f.e111.forEach(e => t += `  ${e.cd}|${e.ds}|R$${e.vl}\n`); }
+    if (f.e116.length) { t += `E116:\n`; f.e116.forEach(e => t += `  ${e.cd}|R$${e.vl}|${e.dt}\n`); }
+    if (f.cZ.length) { t += `\n⚠ CST00 ICMS=0 BC>0(${f.cZ.length}):\n`; f.cZ.forEach(a => t += `  ${a.cf}|${a.cs}|BC:${a.vB}\n`); }
+    if (f.bZ.length) { t += `\n⚠ BC>0 ICMS=0 CST não-isento(${f.bZ.length}):\n`; f.bZ.forEach(a => t += `  ${a.cf}|${a.cs}|BC:${a.vB}\n`); }
+    if (f.f556.length) t += `\n⚠ CFOP 1556/2556 uso/consumo(${f.f556.length} - DIFAL?)\n` + f.f556.map(a=>`  ${a.cf}|${a.cs}|${a.vB}`).join('\n') + '\n';
+    if (f.f551.length) t += `\n⚠ CFOP 1551/2551 ativo imob(${f.f551.length} - DIFAL?)\n` + f.f551.map(a=>`  ${a.cf}|${a.cs}|${a.vB}`).join('\n') + '\n';
+    if (f.f5405.length) t += `\n⚠ CFOP 5405 ST(${f.f5405.length}) CSTs:[${[...new Set(f.f5405.map(a=>a.cs))].join(',')}] CST=60?\n`;
+    if (f.f1403.length) t += `\n⚠ CFOP 1403/2403 ST entradas(${f.f1403.length})\n` + f.f1403.slice(0,5).map(a=>`  ${a.cf}|${a.cs}|${a.vB}`).join('\n') + '\n';
+    if (f.f7.length) t += `\n⚠ Exportação 7xxx(${f.f7.length}) - Bloco 1/1100?\n`;
+    if (f.fob > 0) t += `\n⚠ CT-es FOB: ${f.fob} - NF vinculada C100?\n`;
+    if (f.h0P.length) { t += `\n⚠ H010 problemas(${f.h0P.length}):\n`; f.h0P.forEach(x => t += `  ${x.c}|qtd:${x.q}|${x.t}\n`); }
+    if (f.k2P.length) { t += `\n⚠ K200 negativo(${f.k2P.length}):\n`; f.k2P.forEach(x => t += `  ${x.c}|${x.q}\n`); }
+    if (f.ncmsTop) t += `\nNCMs: ${f.ncmsTop}\n`;
+  }
+
+  if (P.c) {
+    const c = P.c;
+    t += `\n━━━ SPED CONTRIBUIÇÕES (EFD PIS/COFINS) ━━━\n`;
+    t += `Empresa: ${c.ab.n} | CNPJ: ${c.ab.c}\nPeríodo: ${c.ab.i} a ${c.ab.f} | Regime: ${c.ab.r}\nBlocos: ${JSON.stringify(c.bl)}\n`;
+    if (Object.keys(c.m2).length) t += `M200(PIS): ${JSON.stringify(c.m2)}\n`;
+    if (Object.keys(c.m6).length) t += `M600(COFINS): ${JSON.stringify(c.m6)}\n`;
+    if (Object.keys(c.m21).length) t += `M210: aliq=${c.m21.a} BC=${c.m21.b} PIS=${c.m21.v}\n`;
+    if (Object.keys(c.m61).length) t += `M610: aliq=${c.m61.a} BC=${c.m61.b} COF=${c.m61.v}\n`;
+    if (c.csA.length) { t += `\nC100 por CST:\nCST|vBcPis|vPis|vBcCof|vCof|docs\n`; c.csA.forEach(r => t += `${r.cs}|${r.bP.toFixed(2)}|${r.vP.toFixed(2)}|${r.bC.toFixed(2)}|${r.vC.toFixed(2)}|${r.n}\n`); }
+    if (c.c49.length) { t += `\n⚠ CST 49/99 com crédito(${c.c49.length}):\n`; c.c49.forEach(a => t += `  ${a.cs}|PIS:${a.vP}|COF:${a.vC}\n`); }
+  }
+
+  if (P.f && P.c) {
+    const sds = Object.values(P.f.c9T).filter(r => ['5','6','7'].includes(String(r.cf)[0]));
+    const tot = sds.reduce((a,b) => a+b.vB, 0);
+    t += `\n━━━ CRUZAMENTO FISCAL × CONTRIBUIÇÕES ━━━\nBC saídas C190: R$ ${tot.toFixed(2)}\nPIS M200.vContrib: ${P.c.m2.vC||'N/D'} | COFINS M600.vContrib: ${P.c.m6.vC||'N/D'}\nVerificar divergência de base tributável entre as escriturações.\n`;
+  }
+
+  t += `\n━━━ INSTRUÇÃO DE AUDITORIA ━━━\n`;
+  t += `Atue como Auditor Fiscal Sênior SPED. Execute todos os testes com base nos dados acima:\n1. Auditoria estrutural (hierarquia, órfãos, duplicidades)\n2. Cruzamento matemático C190/D190 × E110/E210/E310\n3. Malha fina: DIFAL, crédito indevido, ST, FOB, exportação, PIS/COFINS\n4. Estoques H010/K200\n5. Oportunidades tributárias\n\n`;
+  t += `RESPONDA SOMENTE com array JSON válido, sem markdown, sem texto fora do JSON:\n[{"id":"001","tipo":"Estrutural|Matemático|Malha Fina|Cadastro|Estoque|Oportunidade","registro":"ex:C190","risco":"Alto|Médio|Baixo|Oportunidade","titulo":"Título objetivo max 80 chars","descricao":"Explicação técnica detalhada","evidencia":"Dado específico do dossiê que gerou o alerta","impacto":"Estimativa financeira ou descrição do risco","correcao":"Passo a passo no ERP/PVA","automacao":"Como o TI pode prevenir tecnicamente"}]\nGere entre 6 e 20 achados.`;
+  return t;
+}
+
+// ═══════════════════════════════════════════════════════
+// RUN AUDIT
+// ═══════════════════════════════════════════════════════
+async function runAudit() {
+  const key = getKey();
+  if (!key || !key.startsWith('sk-ant-')) { showError('Insira uma API key válida da Anthropic antes de continuar.'); return; }
+  if (!P.f && !P.c) { showError('Carregue pelo menos um arquivo SPED .txt.'); return; }
+
+  const btn = document.getElementById('btn-run');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.innerHTML = `<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Analisando com IA...`;
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  setStep(3);
+
+  try {
+    const dossie = montarDossie();
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-calls': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        system: 'Você é um Auditor Fiscal Sênior especializado em SPED (EFD ICMS/IPI e EFD PIS/COFINS). Analise o dossiê fiscal fornecido e retorne SOMENTE um array JSON válido com os achados de auditoria. Sem markdown. Sem texto fora do JSON.',
+        messages: [{ role: 'user', content: dossie }]
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    let raw = data.content.map(b => b.text || '').join('');
+    raw = raw.replace(/```json|```/g, '').trim();
+    const s = raw.indexOf('['), e = raw.lastIndexOf(']');
+    if (s === -1 || e === -1) throw new Error('Resposta inesperada da IA. Tente novamente.');
+    allAchados = JSON.parse(raw.substring(s, e + 1));
+    renderResults(allAchados);
+    setStep(4);
+  } catch (ex) {
+    showError('Erro na análise: ' + ex.message);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Executar auditoria`;
+    checkRunnable();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER RESULTS
+// ═══════════════════════════════════════════════════════
+function renderResults(achados) {
+  const n = { Alto:0, Médio:0, Baixo:0, Oportunidade:0, total: achados.length };
+  achados.forEach(a => { if (a.risco in n) n[a.risco]++; });
+  document.getElementById('summary-cards').innerHTML = `
+    <div class="card"><div class="card-num">${n.total}</div><div class="card-label">Total de achados</div></div>
+    <div class="card alto"><div class="card-num">${n.Alto}</div><div class="card-label">Risco alto</div></div>
+    <div class="card medio"><div class="card-num">${n.Médio}</div><div class="card-label">Risco médio</div></div>
+    <div class="card baixo"><div class="card-num">${n.Baixo}</div><div class="card-label">Risco baixo</div></div>
+  `;
+  const tipos = [...new Set(achados.map(a => a.tipo))];
+  let fb = `<button class="filter-btn active" onclick="filtrar('all',this)">Todos (${achados.length})</button>`;
+  fb += `<button class="filter-btn alto" onclick="filtrar('Alto',this)">Alto (${n.Alto})</button>`;
+  fb += `<button class="filter-btn medio" onclick="filtrar('Médio',this)">Médio (${n.Médio})</button>`;
+  tipos.forEach(t => { fb += `<button class="filter-btn" onclick="filtrar('tipo:${t}',this)">${t}</button>`; });
+  document.getElementById('filter-bar').innerHTML = fb;
+  renderLista(achados);
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function filtrar(f, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  let list = allAchados;
+  if (f === 'Alto') list = allAchados.filter(a => a.risco === 'Alto');
+  else if (f === 'Médio') list = allAchados.filter(a => a.risco === 'Médio');
+  else if (f.startsWith('tipo:')) list = allAchados.filter(a => a.tipo === f.slice(5));
+  renderLista(list);
+}
+
+function renderLista(achados) {
+  if (!achados.length) { document.getElementById('achado-list').innerHTML = '<div class="empty-state">Nenhum achado para este filtro.</div>'; return; }
+  const riscoClass = r => ({ Alto:'alto', Médio:'medio', Baixo:'baixo', Oportunidade:'oportunidade' })[r] || 'baixo';
+  document.getElementById('achado-list').innerHTML = achados.map((a, i) => `
+    <div class="achado ${riscoClass(a.risco)}">
+      <div class="achado-head" onclick="toggleAchado(${i})">
+        <span class="achado-id">#${String(a.id||i+1).padStart(3,'0')}</span>
+        <span class="risco-pill ${a.risco}">${a.risco}</span>
+        <span class="tipo-pill">${a.tipo}</span>
+        <span class="achado-titulo">${escHtml(a.titulo)}</span>
+        <svg class="chevron" id="chev-${i}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+      </div>
+      <div class="achado-body" id="body-${i}">
+        <dl class="achado-dl">
+          <dt>Registro/Bloco</dt><dd>${escHtml(a.registro||'—')}</dd>
+          <dt>Descrição</dt><dd>${escHtml(a.descricao)}</dd>
+          <dt>Evidência</dt><dd>${escHtml(a.evidencia)}</dd>
+          <dt>Impacto estimado</dt><dd>${escHtml(a.impacto)}</dd>
+          <dt>Como corrigir</dt><dd>${escHtml(a.correcao)}</dd>
+        </dl>
+        <div class="automacao-box"><strong>Automação preventiva:</strong> ${escHtml(a.automacao)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleAchado(i) {
+  const body = document.getElementById('body-' + i);
+  const chev = document.getElementById('chev-' + i);
+  body.classList.toggle('open');
+  chev.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : '';
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════
+// PDF GENERATOR
+// ═══════════════════════════════════════════════════════
+async function gerarPDF() {
+  const btn = document.getElementById('btn-pdf');
+  btn.disabled = true;
+  btn.innerHTML = `<svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Gerando...`;
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const W = 210, ML = 18, MR = 18, CW = W - ML - MR;
+    let y = 0;
+
+    const addPage = () => { doc.addPage(); y = 20; };
+    const checkY = (need) => { if (y + need > 272) addPage(); };
+
+    const colors = {
+      green: [22, 163, 74], greenLight: [240, 253, 244],
+      red: [220, 38, 38], redLight: [254, 242, 242],
+      amber: [217, 119, 6], amberLight: [255, 251, 235],
+      blue: [29, 78, 216], blueLight: [239, 246, 255],
+      gray: [71, 85, 105], grayLight: [241, 245, 249],
+      black: [15, 23, 42], white: [255,255,255], border: [226, 232, 240]
+    };
+
+    const rColor = (r) => ({
+      'Alto': [colors.red, colors.redLight],
+      'Médio': [colors.amber, colors.amberLight],
+      'Baixo': [colors.green, colors.greenLight],
+      'Oportunidade': [colors.blue, colors.blueLight]
+    })[r] || [colors.gray, colors.grayLight];
+
+    // ── CABEÇALHO ──
+    doc.setFillColor(...colors.green);
+    doc.rect(0, 0, W, 42, 'F');
+    doc.setFillColor(15, 100, 55);
+    doc.rect(0, 38, W, 4, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
+    doc.setFont('helvetica', 'bold');
+    doc.text('RELATÓRIO DE AUDITORIA SPED', ML, 16);
+
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('EFD ICMS/IPI · EFD PIS/COFINS · Análise por Inteligência Artificial', ML, 24);
+
+    doc.setFontSize(9);
+    const dtStr = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    doc.text('Gerado em: ' + dtStr, ML, 33);
+
+    y = 50;
+
+    // ── INFO EMPRESA ──
+    if (nomeEmpresa || cnpjEmpresa) {
+      checkY(22);
+      doc.setFillColor(...colors.grayLight);
+      doc.setDrawColor(...colors.border);
+      doc.roundedRect(ML, y, CW, 18, 2, 2, 'FD');
+      doc.setTextColor(...colors.black);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text('EMPRESA', ML + 4, y + 6);
+      doc.setFont('helvetica', 'normal');
+      doc.text(nomeEmpresa || '—', ML + 4, y + 12);
+      if (cnpjEmpresa) doc.text('CNPJ: ' + cnpjEmpresa, ML + 80, y + 12);
+      if (periodoStr) doc.text('Período: ' + periodoStr, ML + 130, y + 12);
+      y += 24;
+    }
+
+    // ── SUMÁRIO EXECUTIVO ──
+    checkY(14);
+    doc.setFillColor(...colors.green);
+    doc.rect(ML, y, CW, 8, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.text('SUMÁRIO EXECUTIVO', ML + 4, y + 5.5);
+    y += 12;
+
+    const n = { Alto:0, Médio:0, Baixo:0, Oportunidade:0 };
+    allAchados.forEach(a => { if (a.risco in n) n[a.risco]++; });
+    const cards = [
+      ['TOTAL', allAchados.length, colors.gray, colors.grayLight],
+      ['ALTO RISCO', n.Alto, colors.red, colors.redLight],
+      ['MÉDIO RISCO', n.Médio, colors.amber, colors.amberLight],
+      ['BAIXO RISCO', n.Baixo, colors.green, colors.greenLight],
+    ];
+
+    checkY(24);
+    const cardW = (CW - 9) / 4;
+    cards.forEach(([lbl, num, c, bg], idx) => {
+      const x = ML + idx * (cardW + 3);
+      doc.setFillColor(...bg);
+      doc.setDrawColor(...c);
+      doc.roundedRect(x, y, cardW, 20, 2, 2, 'FD');
+      doc.setTextColor(...c);
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(num), x + cardW/2, y + 12, { align: 'center' });
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'bold');
+      doc.text(lbl, x + cardW/2, y + 18, { align: 'center' });
+    });
+    y += 26;
+
+    // ── TABELA RESUMO ──
+    checkY(20);
+    doc.setFillColor(...colors.grayLight);
+    doc.setDrawColor(...colors.border);
+    doc.rect(ML, y, CW, 7, 'FD');
+    doc.setTextColor(...colors.black);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    const cols = [8, 60, 22, 38, 40];
+    const cx = [ML+2, ML+10, ML+70, ML+92, ML+130];
+    ['#', 'Título', 'Risco', 'Tipo', 'Registro'].forEach((h, i) => doc.text(h, cx[i], y + 4.5));
+    y += 7;
+
+    allAchados.forEach((a, idx) => {
+      checkY(8);
+      const [c, bg] = rColor(a.risco);
+      if (idx % 2 === 0) { doc.setFillColor(...bg); doc.rect(ML, y, CW, 7, 'F'); }
+      doc.setDrawColor(...colors.border);
+      doc.rect(ML, y, CW, 7, 'D');
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...colors.black);
+      doc.text(String(a.id||idx+1).padStart(3,'0'), cx[0], y + 4.5);
+      const titulo = String(a.titulo||'').slice(0, 52);
+      doc.text(titulo, cx[1], y + 4.5);
+      doc.setTextColor(...c);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(a.risco||''), cx[2], y + 4.5);
+      doc.setTextColor(...colors.black);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(a.tipo||'').slice(0,16), cx[3], y + 4.5);
+      doc.text(String(a.registro||'').slice(0,18), cx[4], y + 4.5);
+      y += 7;
+    });
+    y += 8;
+
+    // ── ACHADOS DETALHADOS ──
+    doc.addPage(); y = 20;
+
+    doc.setFillColor(...colors.green);
+    doc.rect(ML, y, CW, 8, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.text('ACHADOS DETALHADOS COM EVIDÊNCIAS E RECOMENDAÇÕES', ML + 4, y + 5.5);
+    y += 14;
+
+    allAchados.forEach((a, idx) => {
+      const [c, bg] = rColor(a.risco);
+
+      // Estimar altura do achado
+      const campos = [
+        { lbl: 'Registro/Bloco', val: a.registro||'—' },
+        { lbl: 'Descrição', val: a.descricao||'' },
+        { lbl: 'Evidência', val: a.evidencia||'' },
+        { lbl: 'Impacto estimado', val: a.impacto||'' },
+        { lbl: 'Como corrigir', val: a.correcao||'' },
+        { lbl: 'Automação preventiva', val: a.automacao||'' },
+      ];
+
+      // Cabeçalho do achado
+      checkY(14);
+      doc.setFillColor(...c);
+      doc.rect(ML, y, 3, 10, 'F');
+      doc.setFillColor(...bg);
+      doc.setDrawColor(...colors.border);
+      doc.rect(ML+3, y, CW-3, 10, 'FD');
+      doc.setTextColor(...c);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`#${String(a.id||idx+1).padStart(3,'0')} · ${a.risco} · ${a.tipo}`, ML+7, y+4);
+      doc.setTextColor(...colors.black);
+      doc.setFontSize(9);
+      doc.text(String(a.titulo||'').slice(0,90), ML+7, y+8.5);
+      y += 13;
+
+      // Campos
+      campos.forEach(({ lbl, val }) => {
+        if (!val) return;
+        const lines = doc.splitTextToSize(String(val), CW - 38);
+        const h = Math.max(8, lines.length * 4.5 + 4);
+        checkY(h);
+        doc.setFillColor(...colors.grayLight);
+        doc.setDrawColor(...colors.border);
+        doc.rect(ML, y, 32, h, 'FD');
+        doc.rect(ML+32, y, CW-32, h, 'FD');
+        doc.setFontSize(7.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(...colors.gray);
+        doc.text(lbl, ML+2, y+5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...colors.black);
+        doc.text(lines, ML+34, y+5);
+        y += h;
+      });
+      y += 6;
+    });
+
+    // ── RODAPÉ ──
+    const totalPages = doc.internal.getNumberOfPages();
+    for (let pg = 1; pg <= totalPages; pg++) {
+      doc.setPage(pg);
+      doc.setFillColor(...colors.grayLight);
+      doc.rect(0, 284, W, 13, 'F');
+      doc.setDrawColor(...colors.border);
+      doc.line(0, 284, W, 284);
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...colors.gray);
+      doc.text('Auditor SPED Fiscal · Análise por IA · Uso restrito', ML, 290);
+      doc.text(`Página ${pg} de ${totalPages}`, W - MR, 290, { align: 'right' });
+    }
+
+    const fname = `auditoria_sped_${(nomeEmpresa||'empresa').replace(/\s+/g,'_').slice(0,20)}_${new Date().toISOString().slice(0,10)}.pdf`;
+    doc.save(fname);
+  } catch (ex) {
+    showError('Erro ao gerar PDF: ' + ex.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="9" y1="15" x2="15" y2="15"/></svg> Exportar PDF`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════
+function checkRunnable() {
+  const hasKey = getKey().startsWith('sk-ant-');
+  const hasFile = !!(P.f || P.c);
+  document.getElementById('btn-run').disabled = !(hasKey && hasFile && !busy);
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-box');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setTimeout(() => el.style.display = 'none', 10000);
+}
+
+function setStep(active) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('step-' + i);
+    el.classList.remove('active', 'done');
+    if (i < active) el.classList.add('done');
+    else if (i === active) el.classList.add('active');
+    if (el.classList.contains('done')) el.querySelector('.step-dot').innerHTML = '✓';
+    else el.querySelector('.step-dot').textContent = i;
+  }
+}
+</script>
+</body>
+</html>
